@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crate</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#d9dee1, #1a1c21); --panel: light-dark(#f4f6f7, #25282f);
+  --ink: light-dark(#17181c, #f0f2f3); --soft: light-dark(#50575e, #a6adb5);
+  --line: light-dark(#b9c1c6, #3b4049); --link: light-dark(#2a3fc7, #ffd21f);
+  --sticker: #ffd21f; --on-sticker: #17181c;
+  --display: Bahnschrift, "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 308px; overflow: hidden; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-stretch: 75%; font-weight: 700; line-height: 1.15; }
+h1 { font-size: 30px; }
+#home { font: inherit; font-stretch: inherit; border: 0; padding: 0; min-height: 0; background: none; }
+h2 { font-size: 22px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: transparent; border: 1px solid var(--soft); border-radius: 2px; padding: 6px 12px; min-height: 34px; }
+button:hover:not(:disabled) { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+button:disabled, button[aria-disabled=true] { opacity: .5; cursor: default; }
+#status:focus { outline: none; }
+button.main { background: var(--sticker); color: var(--on-sticker); border-color: var(--on-sticker); font-weight: 600; }
+button.main:disabled { background: none; color: inherit; border-color: var(--soft); }
+button.main:hover:not(:disabled) { background: #ffdf5c; }
+button.link { border: 0; padding: 4px; min-height: 24px; color: var(--link); text-decoration: underline; text-underline-offset: 2px; background: none; text-align: left; }
+button.icon { width: 34px; padding: 0; flex: none; display: inline-grid; place-items: center; }
+button.bare { border-color: transparent; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+input[type=text], input[type=number], textarea { background: var(--panel); border: 1px solid var(--soft); border-radius: 2px; padding: 7px 10px; width: 100%; }
+textarea { min-height: 84px; resize: vertical; }
+main, #mixScroll, #drawer, #saved { scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+input[type=range] { width: 100%; accent-color: var(--ink); margin: 0; }
+svg { width: 16px; height: 16px; fill: currentColor; display: block; }
+.row { display: flex; gap: 8px; align-items: center; }
+.wrap { flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.stack { display: grid; gap: 8px; }
+.soft { color: var(--soft); }
+.small { font-size: 12px; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
+#search { display: flex; gap: 8px; flex: 1; align-items: center; min-width: 0; }
+.switch { display: flex; border: 1px solid var(--soft); border-radius: 2px; flex: none; }
+.switch button { border: 0; border-radius: 0; min-height: 32px; }
+.switch button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+#genre { max-width: 320px; }
+#from { max-width: 360px; }
+
+main { overflow-y: auto; padding: 16px 24px 32px; scroll-padding: 16px; }
+.band { display: flex; gap: 16px 32px; align-items: end; flex-wrap: wrap; margin-bottom: 16px; }
+.depth { width: 300px; }
+.band .result { flex: 1 1 260px; display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 34px; }
+#finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(204px, 1fr)); grid-auto-flow: dense; gap: 16px; transition: opacity .15s; }
+#finds.waiting { opacity: .4; pointer-events: none; }
+.card { background: var(--panel); border-radius: 2px; position: relative; transition: transform .12s, opacity .16s; display: flex; flex-direction: column; min-width: 0; }
+.card:hover { transform: translateY(-4px); }
+.card.gone { transform: translateY(16px) rotate(-2deg); opacity: 0; }
+.card.on { outline: 1px solid var(--on-sticker); box-shadow: 0 0 0 4px var(--sticker); }
+.photo { position: relative; aspect-ratio: 219 / 150; background: var(--line); }
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; border-radius: 2px 2px 0 0; }
+.photo .play { position: absolute; left: 8px; bottom: 8px; width: 44px; height: 44px; background: var(--panel); border-color: var(--soft); }
+.photo .play:hover { background: var(--panel); border-color: var(--ink); }
+.play.on, .photo .play.on { background: var(--sticker); color: var(--on-sticker); border-color: var(--on-sticker); }
+button.play.on:hover:not(:disabled) { background: #ffdf5c; border-color: var(--on-sticker); }
+.tag { position: absolute; right: 8px; top: 8px; background: var(--sticker); color: var(--on-sticker); font-size: 12px; font-weight: 600; padding: 1px 7px; border: 1px solid var(--on-sticker); }
+.card .text { padding: 10px 12px 8px; flex: 1; }
+.card h3 { font-size: 21px; }
+.acts { display: grid; grid-template-columns: 1fr 1fr 1.4fr; border-top: 1px solid var(--line); }
+.acts button { border: 0; border-radius: 0; padding: 0 4px; min-height: 40px; font-size: 13px; }
+.acts button + button { border-left: 1px solid var(--line); }
+.acts button:focus-visible { outline-offset: -2px; }
+.acts button[aria-pressed=true], .acts button[aria-expanded=true] { font-weight: 700; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.tray { grid-column: 1 / -1; background: var(--panel); padding: 12px 16px 16px; }
+.tray ul { columns: 2 300px; column-gap: 32px; }
+ul { list-style: none; padding: 0; }
+.song { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.song > div { flex: 1; min-width: 0; }
+.song button.link { color: var(--soft); }
+.song button.link:hover { color: var(--ink); background: none; }
+.song button.icon { width: 32px; min-height: 32px; }
+
+.start { padding: 16px 0; display: grid; gap: 16px; }
+.start .link { margin-left: -4px; }
+.genres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.genres button { height: 92px; display: flex; align-items: flex-end; padding: 14px 16px; font: 600 28px/1.1 var(--display); font-stretch: 75%; text-align: left; background: var(--panel); border-top: 6px solid var(--ink); }
+.crate { position: relative; display: grid; gap: 4px; padding: 14px 16px; text-align: left; background: var(--panel); border-top: 6px solid var(--ink); }
+.crate strong { font: 600 28px/1.1 var(--display); font-stretch: 75%; }
+#through { background: var(--ink); color: var(--bg); border-color: var(--ink); display: flex; gap: 8px; align-items: center; font-weight: 600; flex: none; }
+#through:hover { background: color-mix(in srgb, var(--ink) 85%, var(--bg)); }
+#extras { gap: 0 20px; align-items: start; }
+.start h2 { font-size: 40px; }
+.spin { width: 16px; height: 16px; flex: none; border: 2px solid var(--soft); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+#mix { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+#mix > * { padding: 10px 16px; }
+#mixScroll { flex: 1; overflow-y: auto; min-height: 0; }
+#name { font-family: var(--display); font-stretch: 75%; font-weight: 700; font-size: 22px; border-color: transparent; padding: 2px 6px; margin-left: -6px; background: none; }
+#name:hover, #name:focus { border-color: var(--soft); }
+.steps { padding-left: 20px; display: grid; gap: 6px; }
+.foot { border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.foot .main { min-height: 42px; }
+.note { border-left: 4px solid var(--sticker); padding-left: 10px; display: grid; gap: 6px; }
+#mix input[type=number] { width: 64px; background: none; }
+summary { cursor: pointer; padding: 4px 0; }
+
+#player { grid-column: 1 / -1; border-top: 1px solid var(--line); background: var(--panel); display: grid; grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr); gap: 16px; align-items: center; padding: 10px 24px; min-height: 76px; }
+#cover { width: 52px; height: 52px; object-fit: cover; background: var(--line); flex: none; }
+#player .mid { display: grid; gap: 6px; justify-items: center; }
+#toggle { width: 44px; height: 44px; }
+progress { width: 260px; height: 4px; appearance: none; border: 0; background: var(--line); display: block; }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--ink); }
+.end { justify-content: flex-end; }
+.vol { width: 110px; flex: none; }
+
+#drawer { position: fixed; z-index: 5; left: 0; top: 0; bottom: 0; width: 340px; background: var(--panel); border-right: 1px solid var(--soft); padding: 20px; overflow-y: auto; display: grid; gap: 20px; align-content: start; animation: in .18s; }
+@keyframes in { from { transform: translateX(-24px); opacity: 0; } }
+#scrim { position: fixed; inset: 0; z-index: 4; background: rgb(0 0 0 / .45); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; border: 1px solid var(--soft); border-radius: 2px; max-width: 100%; }
+.chip button { border: 0; min-height: 28px; padding: 2px 8px; overflow-wrap: anywhere; text-align: left; }
+.chip button + button { min-width: 28px; padding: 0; text-align: center; }
+.chip.on { background: var(--ink); color: var(--bg); }
+
+#toast { position: fixed; z-index: 9; bottom: 92px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 2px; display: flex; gap: 12px; align-items: center; max-width: min(560px, 92vw); }
+#toast button { color: inherit; border-color: currentColor; min-height: 28px; padding: 2px 10px; font-weight: 600; }
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--soft); border-radius: 2px; padding: 20px; max-width: 400px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+
+#openMix { display: none; }
+@media (max-width: 1079px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  #openMix { display: inline-block; }
+  #mix { display: none; }
+  #mix.open { display: flex; position: fixed; z-index: 5; right: 0; top: 0; bottom: 0; width: 330px; border-left-color: var(--soft); }
+  header { padding: 12px 16px; gap: 12px; }
+  main { padding: 16px; }
+  #player { padding: 10px 16px; }
+}
+@media (min-width: 1080px) { #closeMix { display: none; } }
+@media (max-width: 900px) {
+  header { flex-wrap: wrap; }
+  #search { order: 5; flex-basis: 100%; }
+  #opener { margin-left: auto; }
+  .hide-narrow { display: none; }
+  progress { width: 160px; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before { transition: none !important; animation-duration: .01ms !important; } .spin { animation-duration: 3s !important; } .card:hover { transform: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><button id="home" title="Back to the start screen">Crate</button></h1>
+  <form id="search">
+    <div class="switch" role="group" aria-label="Search by">
+      <button type="button" id="byGenre" aria-pressed="true">Any genre</button>
+      <button type="button" id="byArtists" aria-pressed="false">My artists</button>
+    </div>
+    <input id="genre" type="text" list="genres" placeholder="Any genre, e.g. trance" aria-label="Genre" title="Search by genre (Ctrl+F)" autocomplete="off">
+    <datalist id="genres"></datalist>
+    <span id="from" class="cut" hidden></span>
+    <button id="find" class="main">Find artists</button>
+  </form>
+  <button id="opener">Edit my artists</button>
+  <button id="openMix">Mix</button>
+</header>
+
+<main id="main">
+  <div class="band">
+    <div class="depth">
+      <label class="row between" for="depth"><strong>How far out?</strong><span id="depthText" class="soft"></span></label>
+      <input id="depth" type="range" min="0" max="1" step="0.1" value="0.6">
+      <div class="row between small soft"><span>Popular</span><span>Deep cuts</span></div>
+    </div>
+    <div class="result">
+      <p id="status" class="row" role="status" tabindex="-1"></p>
+      <button id="through" hidden title="Plays a song from every artist, one after another">Play one from each</button>
+    </div>
+  </div>
+  <div id="finds"></div>
+  <div id="blank"></div>
+  <p style="margin-top:24px"><button id="again" hidden>Find more like these</button></p>
+</main>
+
+<aside id="mix" aria-label="Your mix">
+  <div class="stack">
+    <div class="row between"><span class="small soft" id="mixInfo" tabindex="-1">Your mix</span>
+      <button id="closeMix" class="icon bare" aria-label="Close mix"></button></div>
+    <input id="name" type="text" aria-label="Mix name" title="Rename this mix" maxlength="80">
+  </div>
+  <div id="mixScroll">
+    <div id="guide" class="stack">
+      <strong>How it works</strong>
+      <ol class="steps">
+        <li>Press Songs on an artist, then + on ones you like. Or press Fill my mix.</li>
+        <li>Copy the songs.</li>
+        <li>Paste them into a Spotify playlist.</li>
+      </ol>
+    </div>
+    <ul id="songs"></ul>
+  </div>
+  <div class="foot">
+    <div id="matchNote" class="stack small" role="status"></div>
+    <div id="copied" class="note" hidden>
+      <strong>Copied. Now in the Spotify desktop app:</strong>
+      <ol class="steps"><li>Create or open a playlist.</li><li>Click an empty spot in it.</li><li>Press Ctrl+V.</li></ol>
+      <div class="row"><button id="openSpotify">Open Spotify</button><button id="stepsDone">Done</button></div>
+    </div>
+    <button id="copy" class="main">Copy for Spotify</button>
+    <div class="row">
+      <button id="fill" style="flex:1" title="Adds songs from the artists you found">Fill my mix</button>
+      <button id="save" title="Keep this mix in Saved mixes (Ctrl+S)">Save</button>
+      <button id="fresh" title="Start a new mix (Ctrl+N)">New</button>
+    </div>
+    <div id="extras" class="row wrap">
+    <details class="small"><summary>Fill options</summary>
+      <div class="row wrap"><label class="row">Total songs <input id="size" type="number" min="5" max="100" value="25"></label>
+      <label class="row">Max per artist <input id="per" type="number" min="1" max="5" value="2"></label></div></details>
+    <details class="small" id="savedBox"><summary id="savedSummary">Saved mixes</summary><ul id="saved" style="max-height:150px;overflow-y:auto"></ul></details>
+    </div>
+  </div>
+</aside>
+
+<section id="player" aria-label="Player">
+  <div class="row" style="min-width:0">
+    <img id="cover" alt="" hidden>
+    <div style="min-width:0"><div id="nowTitle" class="cut">Press play on any artist</div><div id="nowArtist" class="cut soft"></div></div>
+  </div>
+  <div class="mid">
+    <div class="row">
+      <button id="prev" class="icon bare" aria-label="Previous"></button>
+      <button id="toggle" class="icon play" aria-label="Play"></button>
+      <button id="next" class="icon bare" aria-label="Next"></button>
+    </div>
+    <progress id="bar" max="30" value="0" aria-label="Preview progress"></progress>
+  </div>
+  <div class="row end">
+    <button id="nowAdd">Add to mix</button>
+    <button id="nowLike" class="hide-narrow">Like</button>
+    <button id="nowHide" class="hide-narrow">Not for me</button>
+    <label class="vol small soft" title="Preview volume. Doesn't change Spotify.">Volume <span id="volumeText"></span>
+      <input id="volume" type="range" min="0" max="100" value="30"></label>
+  </div>
+</section>
+
+<div id="scrim" hidden></div>
+<section id="drawer" role="dialog" aria-label="My artists" hidden>
+  <div class="row between"><h2>My artists</h2><button id="closeDrawer" class="icon bare" aria-label="Close my artists"></button></div>
+  <form id="add" class="stack">
+    <label for="names">Artists you like</label>
+    <textarea id="names" placeholder="One artist per line, or separated by commas"></textarea>
+    <button class="main" title="Ctrl+Enter">Add artists</button>
+  </form>
+  <div class="stack">
+    <p id="count" class="soft" tabindex="-1"></p>
+    <div id="chips" class="chips"></div>
+    <button id="more" class="link" hidden></button>
+    <details id="hiddenBox" class="small" hidden><summary id="hiddenSummary"></summary>
+      <p class="soft">Click a name to let them show up in searches again.</p><div id="hiddenChips" class="chips" style="margin:8px 0"></div>
+      <button id="unhide" class="link">Bring back all</button></details>
+  </div>
+  <details id="bring"><summary><h2 style="display:inline">Bring in my Spotify artists</h2></summary><div class="stack">
+    <p>Crate can learn your taste from your playlists and listening history. It's free, and you don't need Premium.</p>
+    <ol class="steps">
+      <li><button id="privacy" class="link" style="padding:0">Open Spotify's privacy page</button> and sign in.</li>
+      <li>Find “Download your data” and request your account data.</li>
+      <li>Spotify emails you when it's ready. This can take a while.</li>
+      <li>Download the zip, then choose it here. No need to unzip it.</li>
+    </ol>
+    <button id="pick">Choose the zip file</button>
+    <input id="file" type="file" accept=".zip,.csv,.json" multiple hidden>
+    <p class="small soft">Crate reads only your playlists, library and listening history, and the file stays on this PC. It brings in artists, not the playlists themselves. A playlist CSV works too.</p>
+  </div></details>
+  <button id="forget" class="link small" style="color:var(--soft);margin-left:-4px" hidden title="Artists you've been shown stay out of new searches for about 8 weeks"></button>
+  <p class="small soft">Artist info and previews come from Deezer. Spotify links come from ListenBrainz.</p>
+</section>
+
+<dialog id="clash"><form method="dialog" class="stack"><p id="clashText"></p>
+  <div class="row"><button class="main" value="both">Keep both</button><button value="replace">Replace it</button><button value="">Cancel</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo">Undo</button></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = {
+  lib: { artists: [], playlists: [], hidden: [] }, mode: 'genre', focus: new Set(), showAll: false,
+  finds: [], search: null, searching: false, tray: null,
+  mix: [], savedAs: null, autoName: true, matchFailed: false, matching: false,
+  now: null, playing: false, through: false,
+};
+const ICONS = {
+  play: 'M4 2l10 6-10 6z', pause: 'M3 2h4v12H3zM9 2h4v12H9z', next: 'M2 2l8 6-8 6zM11 2h3v12h-3z', prev: 'M14 2L6 8l8 6zM2 2h3v12H2z',
+  x: 'M3 4.4L4.4 3 8 6.6 11.6 3 13 4.4 9.4 8l3.6 3.6-1.4 1.4L8 9.4 4.4 13 3 11.6 6.6 8z', add: 'M7 2h2v5h5v2H9v5H7V9H2V7h5z', done: 'M6.3 13L1.8 8.5l1.5-1.5 3 3L12.7 3.500l1.500 1.500z',
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d', ICONS[name]); svg.append(path);
+  return svg;
+}
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in node ? node[k] = v : node.setAttribute(k, v);
+  node.append(...kids);
+  return node;
+}
+// data-f = "item|role" lets focus survive a redraw, or move to the neighbour when the item is gone
+function redraw(box, nodes, fallback) {
+  const key = box.contains(document.activeElement) && document.activeElement.dataset.f;
+  const role = key && '|' + key.split('|').pop();
+  const peers = () => [...box.querySelectorAll('[data-f]')].filter(n => n.dataset.f.endsWith(role));
+  const at = key ? peers().findIndex(n => n.dataset.f === key) : -1;
+  box.replaceChildren(...nodes);
+  if (!key) return;
+  const now = peers();
+  (now.find(n => n.dataset.f === key) || now[Math.min(at, now.length - 1)] || fallback)?.focus({ preventScroll: true });
+}
+
+async function api(action, body = {}) {
+  let res;
+  try {
+    res = await fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch { throw new Error('Crate stopped working. Close it and open it again. Your mix is saved.'); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+async function attempt(work, button) {
+  if (button) button.disabled = true;
+  try { return await work(); } catch (e) { toast(e.message); }
+  finally { if (button) button.disabled = false; drawMixButtons(); }
+}
+
+let toastTimer, undoWork = null;
+function toast(text, undo = null, ms = 8000) {
+  $('toastText').textContent = text; undoWork = undo;
+  $('undo').hidden = !undo; $('toast').hidden = false;
+  toastTime = ms; holdToast(false);
+}
+let toastTime = 8000;
+function holdToast(hold) {
+  clearTimeout(toastTimer);
+  if (!hold) toastTimer = setTimeout(() => { $('toast').hidden = true; undoWork = null; }, toastTime);
+}
+function undo() { const work = undoWork; undoWork = null; $('toast').hidden = true; if (work) attempt(work); }
+$('undo').onclick = undo;
+$('toast').onmouseenter = $('toast').onfocusin = () => holdToast(true);
+$('toast').onmouseleave = $('toast').onfocusout = () => holdToast(false);
+
+// ---------- my artists ----------
+function setLib(lib) { state.lib = lib; drawLib(); }
+const myArtist = name => state.lib.artists.find(a => a.name.toLowerCase() === name.toLowerCase());
+function drawLib() {
+  const { artists, hidden, playlists } = state.lib;
+  const keys = new Set(artists.map(a => a.key));
+  state.focus = new Set([...state.focus].filter(k => keys.has(k)));
+  $('opener').textContent = artists.length ? `Edit my artists (${artists.length})` : 'Add my artists';
+  $('count').textContent = !artists.length ? 'No artists yet.'
+    : state.focus.size ? `Searching from ${state.focus.size} of your ${artists.length} artists.`
+    : `Searching from all ${artists.length}. Click names to use only those.`;
+  redraw($('chips'), (state.showAll ? artists : artists.slice(0, 60)).map(a => {
+    const on = state.focus.has(a.key);
+    return el('span', { className: 'chip' + (on ? ' on' : '') },
+      el('button', { textContent: a.name, 'aria-pressed': on, 'data-f': a.key + '|pick', onclick() { on ? state.focus.delete(a.key) : state.focus.add(a.key); drawLib(); } }),
+      el('button', { textContent: '×', 'aria-label': 'Remove ' + a.name, 'data-f': a.key + '|rm', onclick: () => attempt(() => dropArtist(a)) }));
+  }), $('count'));
+  $('more').hidden = artists.length <= 60;
+  $('more').textContent = state.showAll ? 'Show fewer' : `Show all ${artists.length}`;
+  $('hiddenBox').hidden = !hidden.length;
+  $('hiddenSummary').textContent = `Hidden artists (${hidden.length})`;
+  redraw($('hiddenChips'), hidden.map(name => el('span', { className: 'chip' }, el('button', { textContent: name, 'aria-label': 'Bring back ' + name, 'data-f': name + '|back',
+    onclick: () => attempt(async () => { setLib(await api('unhide', { name })); toast(`${name} can show up again`); }) }))), $('hiddenSummary'));
+  drawSeen();
+  $('savedSummary').textContent = `Saved mixes (${playlists.length})`;
+  redraw($('saved'), playlists.map(p => el('li', { className: 'row between' },
+    el('button', { className: 'link cut', textContent: `${p.name} (${p.tracks.length})`, 'data-f': p.name + '|open', onclick: () => openSaved(p) }),
+    el('button', { className: 'icon bare', 'aria-label': 'Delete ' + p.name, 'data-f': p.name + '|rm', onclick: () => attempt(async () => {
+      setLib(await api('delete_playlist', { name: p.name }));
+      toast(`Deleted ${p.name}`, async () => setLib(await api('save_playlist', p)));
+    }) }, icon('x')))), $('savedSummary'));
+  const chosen = artists.filter(a => state.focus.has(a.key)).map(a => a.name);
+  $('from').replaceChildren(!artists.length ? 'Add some artists first. ' : `Starting from ${chosen.length ? chosen.join(', ') : artists.length === 1 ? artists[0].name : `all ${artists.length} artists`}. `,
+    el('button', { type: 'button', className: 'link', textContent: artists.length ? 'Change' : 'Add artists', onclick: openDrawer }));
+}
+function drawSeen() {
+  $('forget').hidden = !state.lib.seen;
+  $('forget').textContent = `Let the ${state.lib.seen} artist${state.lib.seen === 1 ? '' : 's'} I've seen show up again`;
+}
+$('forget').onclick = () => attempt(async () => { setLib(await api('forget_seen')); $('count').focus(); toast('Everyone can show up as new again'); });
+$('privacy').onclick = () => attempt(() => api('open_privacy'));
+async function dropArtist(a) {
+  setLib(await api('remove', { key: a.key })); drawFinds();
+  toast(`Removed ${a.name}`, async () => { setLib(await api('add', { names: a.name, exact: true, weight: a.weight })); drawFinds(); });
+}
+const shade = on => { $('scrim').hidden = !on; for (const n of document.querySelectorAll('header, main, #player, #mix')) n.inert = on && !n.classList.contains('open'); };
+function openDrawer() { $('drawer').hidden = false; shade(true); $('names').focus(); }
+function closePanels() {
+  const back = !$('drawer').hidden ? $('opener') : $('mix').classList.contains('open') ? $('openMix') : null;
+  $('drawer').hidden = true; $('mix').classList.remove('open'); shade(false);
+  back?.focus();
+  return !!back;
+}
+$('opener').onclick = openDrawer;
+$('closeDrawer').onclick = $('closeMix').onclick = $('scrim').onclick = closePanels;
+$('openMix').onclick = () => { $('mix').classList.add('open'); shade(true); $('closeMix').focus(); };
+matchMedia('(min-width: 1080px)').onchange = () => { if ($('mix').classList.contains('open')) closePanels(); };
+$('add').onsubmit = e => { e.preventDefault(); attempt(async () => {
+  if (!$('names').value.trim()) return;
+  const r = await api('add', { names: $('names').value });
+  setLib(r); drawFinds(); $('names').value = ''; setMode('artists');
+  toast(!r.added ? 'Those are already in your artists' : `Added ${r.added} artist${r.added === 1 ? '' : 's'}. Close this and press Find artists.`);
+}, e.submitter); };
+$('names').onkeydown = e => { if (e.key === 'Enter' && e.ctrlKey) $('add').requestSubmit($('add').querySelector('button')); };
+$('more').onclick = () => { state.showAll = !state.showAll; drawLib(); };
+$('unhide').onclick = () => attempt(async () => { setLib(await api('unhide_all')); toast('They can show up in searches again'); });
+const base64 = file => new Promise((done, fail) => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result.split(',')[1] || ''); reader.onerror = () => fail(new Error("couldn't read the file."));
+  reader.readAsDataURL(file);
+});
+$('pick').onclick = () => $('file').click();
+$('file').onchange = () => attempt(async () => {
+  let added = 0; const bad = [];
+  for (const f of $('file').files) {
+    try {
+      if (f.size > 90e6) throw new Error('that file is too large. Choose the account data zip from Spotify.');
+      const r = await api('import', /\.zip$/i.test(f.name) ? { zip: await base64(f) } : { text: await f.text() }); added += r.added; setLib(r); } catch (e) { bad.push(`${f.name}: ${e.message}`); }
+  }
+  $('file').value = '';
+  if (added) { setMode('artists'); drawFinds(); }
+  toast([added || !bad.length ? `Added ${added} artists from Spotify. Close this and press Find artists.` : '', ...bad].join(' ').trim());
+}, $('pick'));
+
+// ---------- finding ----------
+const QUICK = ['Nu metal', 'Rap', 'Trance', 'Emo rap', 'Phonk', 'Drum and bass'];
+$('genres').append(...[...QUICK, 'Rap metal', 'Trap metal', 'Industrial metal', 'Post-grunge', 'Metalcore', 'Alternative metal', 'Horrorcore', 'Boom bap', 'West Coast rap', 'Trap', 'Drill', 'Cloud rap', 'Pop punk',
+  'Midwest emo', 'Grunge', 'Shoegaze', 'Post-punk', 'Indie rock', 'Psychedelic rock', 'Hyperpop', 'Synthwave', 'Psytrance', 'Progressive trance', 'Vocal trance', 'Uplifting trance', 'Hard trance', 'Hardstyle',
+  'Dubstep', 'House', 'Deep house', 'Techno', 'Trip hop', 'Lo-fi', 'Ambient', 'Neo soul', 'R&B', 'Funk', 'Jazz fusion', 'Reggae',
+  'Afrobeats', 'Reggaeton', 'K-pop', 'Folk', 'Outlaw country'].map(g => el('option', { value: g })));
+function setMode(mode) {
+  state.mode = mode;
+  $('byGenre').setAttribute('aria-pressed', mode === 'genre'); $('byArtists').setAttribute('aria-pressed', mode === 'artists');
+  $('genre').hidden = mode !== 'genre'; $('from').hidden = mode === 'genre';
+}
+$('byGenre').onclick = () => { setMode('genre'); $('genre').focus(); };
+$('byArtists').onclick = () => { setMode('artists'); if (!state.lib.artists.length) openDrawer(); };
+function depthText() {
+  const d = +$('depth').value;
+  $('depthText').textContent = d < .3 ? 'Well known' : d < .5 ? 'In between' : d < .8 ? 'Lesser known' : 'Deep cuts';
+  $('depth').setAttribute('aria-valuetext', $('depthText').textContent);
+}
+$('depth').oninput = () => { depthText(); drawStatus(); };
+$('depth').onchange = () => api('settings', { depth: +$('depth').value }).catch(() => {});
+
+let searchId = 0;
+async function openCrate(last = false) {
+  const id = ++searchId;
+  state.searching = 'crate'; drawStatus(); drawBlank(); $('status').focus();
+  try {
+    const r = await api('crate', { last });
+    state.lib.crate = r.crate;
+    if (id !== searchId) return;
+    state.search = { crate: last ? 'Your last crate' : "This week's crate", seeds: [], missing: [] };
+    state.finds = r.artists; state.tray = null; state.through = false; state.problem = null;
+    if (!r.artists.length) state.search.cleared = true;
+    if (state.autoName && !state.mix.length) $('name').value = freshName();
+    $('main').scrollTop = 0;
+  } catch (e) { if (id === searchId) state.problem = { text: e.message, again() { openCrate(last); } }; }
+  if (id !== searchId) return;
+  state.searching = false;
+  drawFinds();
+}
+async function find(like = null) {
+  const byGenre = !like && state.mode === 'genre', genre = $('genre').value.trim(), depth = +$('depth').value;
+  if (byGenre && !genre) { toast('Type a genre first'); return $('genre').focus(); }
+  if (!byGenre && !like && !state.lib.artists.length) return openDrawer();
+  const id = ++searchId;
+  state.searching = true; drawStatus(); drawBlank();
+  $('finds').classList.add('waiting');
+  try {
+    const r = await (byGenre ? api('genre', { genre, depth }) : api('discover', { focus: [...state.focus], depth, like: like && { id: like.id, name: like.name } }));
+    if (id !== searchId) return;
+    if (r.crate) state.lib.crate = r.crate;
+    state.search = { byGenre, depth, seeds: r.seeds, missing: r.missing, like, label: byGenre ? genre : '' };
+    state.finds = r.artists; state.tray = null; state.through = false;
+    if (state.autoName && !state.mix.length) $('name').value = freshName();
+    $('main').scrollTop = 0;
+    state.problem = null;
+  } catch (e) { if (id === searchId) state.problem = { text: e.message, again() { find(like); $('status').focus(); } }; }
+  if (id !== searchId) return;
+  state.searching = false;
+  $('finds').classList.remove('waiting');
+  drawFinds();
+}
+$('home').onclick = () => { searchId++; Object.assign(state, { searching: false, search: null, finds: [], tray: null, problem: null }); setMode('genre'); if (state.through) stop(); $('finds').classList.remove('waiting'); drawFinds(); };
+$('again').onclick = async () => {
+  const s = state.search;
+  $('again').disabled = true;
+  await noteSeen(state.finds.map(a => a.name));
+  $('again').disabled = false;
+  if (state.search !== s) return;
+  if (s.byGenre) { setMode('genre'); $('genre').value = s.label; } else if (!s.like) setMode('artists');
+  find(s.like); $('status').focus({ preventScroll: true });
+};
+// An artist counts as seen once their card has been on screen for a second
+let seenQueue = new Set(), seenTimer;
+function noteSeen(names, played = false) {
+  return api('seen', { names, played }).then(r => { state.lib.seen = r.seen; drawSeen(); }, () => {});
+}
+const watcher = new IntersectionObserver(entries => {
+  for (const { target: c, isIntersecting } of entries) {
+    clearTimeout(c.seenTimer);
+    if (isIntersecting) c.seenTimer = setTimeout(() => {
+      const a = state.finds.find(f => f.id === +c.dataset.artist);
+      if (!a || a.noted) return;
+      a.noted = true; seenQueue.add(a.name);
+      clearTimeout(seenTimer);
+      seenTimer = setTimeout(() => { noteSeen([...seenQueue]); seenQueue.clear(); }, 400);
+    }, 1000);
+  }
+}, { root: $('main'), threshold: .6 });
+$('search').onsubmit = e => { e.preventDefault(); find(); };
+
+const list = names => names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ');
+function drawStatus() {
+  const s = state.search, n = state.finds.length, box = $('status');
+  $('through').hidden = $('again').hidden = !n || state.searching;
+  if (state.searching) return box.replaceChildren(el('span', { className: 'spin' }), state.searching === 'crate' ? 'Packing your crate… this can take about 10 seconds.' : 'Finding artists… this can take about 10 seconds.');
+  if (state.problem) return box.replaceChildren(state.problem.text, el('button', { textContent: 'Try again', onclick: state.problem.again }));
+  if (!s) return box.replaceChildren();
+  if (s.crate) { $('again').hidden = true; return box.replaceChildren(n ? `${s.crate}: ${n} artist${n === 1 ? '' : 's'}.` : ''); }
+  const old = state.finds.filter(a => a.seen).length, about = `${s.byGenre ? 'for' : 'like'} ${list(s.seeds)}`;
+  let text = !n ? '' : !old ? `${n} new artist${n === 1 ? '' : 's'} ${about}.` : old === n ? `No new artists left ${about}, so here are ones you've seen. Try moving the slider.`
+    : `${n - old} new ${about}, plus ${old} you've seen.`;
+  if (n && s.missing.length) text += s.byGenre ? ` Nothing for ${list(s.missing)}.` : ` Couldn't find ${list(s.missing)}; check the spelling.`;
+  if (n && !s.like && s.depth !== +$('depth').value) text += ' Press Find artists to use the new setting.';
+  box.replaceChildren(text);
+}
+function findGenre(g) { setMode('genre'); $('genre').value = g; find(); $('status').focus(); }
+function drawBlank() {
+  const box = $('blank'), s = state.search, crate = state.lib.crate;
+  box.hidden = state.finds.length > 0 || state.searching;
+  if (box.hidden) return;
+  if (!s) return box.replaceChildren(el('div', { className: 'start' },
+    el('h2', { textContent: 'Find new music' }),
+    el('p', { textContent: "Pick a genre or type any style up top. You don't need to know any artists." }),
+    ...(crate?.source ? [el('button', { className: 'crate', onclick: () => openCrate() },
+      el('strong', { textContent: "This week's crate" }),
+      el('span', { className: 'soft', textContent: crate.opened ? 'Pick up where you left off. New one Monday.' : crate.source === 'likes' ? '24 artists picked from your likes' : "24 artists from genres you've searched" }),
+      ...(crate.opened ? [] : [el('span', { className: 'tag', textContent: 'New' })]))] : []),
+    el('div', { className: 'genres' }, ...QUICK.map(g => el('button', { textContent: g, onclick: () => findGenre(g) }))),
+    el('div', { className: 'row', style: 'gap:20px' },
+      el('button', { textContent: 'Surprise me', title: 'Searches a random genre', onclick() {
+        const all = [...$('genres').options].map(o => o.value).filter(g => !['Reggaeton', 'K-pop'].includes(g)); findGenre(all[Math.floor(Math.random() * all.length)]); } }),
+      ...(state.lib.artists.length ? [] : [1]).map(() => el('button', { className: 'link', textContent: 'Start from artists I like', onclick() { setMode('artists'); openDrawer(); } })),
+      ...(crate?.last ? [el('button', { className: 'link', textContent: "Last week's crate", onclick: () => openCrate(true) })] : [])),
+    ...(crate?.source ? [] : [el('p', { className: 'soft', textContent: "Like a few artists and you'll get a new crate of picks every week." })])));
+  const cleared = s.cleared;
+  box.replaceChildren(el('div', { className: 'start' },
+    el('h2', { textContent: cleared ? "That's everyone" : 'Nothing new found' }),
+    el('p', { textContent: s.crate ? "You've been through this crate. A new one comes on Monday." : cleared ? 'Search again for more artists.' : s.byGenre ? `Nothing came up for “${s.label}”. Check the spelling or try a broader genre.`
+      : s.missing.length ? `Couldn't find ${list(s.missing)}. Check the spelling.` : 'Try more artists, or move the slider.' }),
+    el('div', { className: 'row' }, el('button', { className: 'main', textContent: s.crate ? 'Find more music' : cleared ? 'Find more' : 'Try again', onclick() { if (s.crate) return $('home').click(); find(s.like); $('status').focus(); } }))));
+}
+
+const trackCache = new Map();
+async function tracksOf(a) {
+  if (!trackCache.has(a.id)) {
+    const p = api('tracks', { id: a.id }).then(r => r.tracks);
+    trackCache.set(a.id, p);
+    p.catch(() => trackCache.delete(a.id));
+  }
+  return trackCache.get(a.id);
+}
+const fans = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M fans' : n >= 1e3 ? Math.round(n / 1e3) + 'K fans' : n + ' fans';
+function playButton(name, match, onclick) {
+  const b = el('button', { className: 'icon play', 'data-name': name, onclick }, icon('play'));
+  b.match = match;
+  return b;
+}
+function drawFinds() {
+  const nodes = [];
+  for (const a of state.finds) {
+    const liked = !!myArtist(a.name), open = state.tray?.id === a.id;
+    const play = playButton(a.name, () => state.now?.artist?.id === a.id, () => playArtist(a));
+    play.dataset.f = a.id + '|play';
+    nodes.push(el('article', { className: 'card', 'data-artist': a.id },
+      el('div', { className: 'photo' }, el('img', { src: a.picture, alt: '', loading: 'lazy' }), play, el('span', { className: 'tag', textContent: 'Playing', hidden: true })),
+      el('div', { className: 'text' }, el('h3', { className: 'cut', textContent: a.name, title: a.name }),
+        ...(state.search?.byGenre && state.search.seeds.length === 1 ? [] : [el('div', { className: 'soft small cut', title: a.because.join(', '),
+          textContent: (state.search?.byGenre || a.genre ? 'From ' : state.search?.like ? 'Similar to ' : 'Because you like ') + a.because.join(', ') })]),
+        el('div', { className: 'soft small', textContent: fans(a.fans) })),
+      el('div', { className: 'acts' },
+        el('button', { textContent: 'Songs', 'aria-label': 'Songs by ' + a.name, 'aria-expanded': open, 'data-f': a.id + '|songs', onclick: () => toggleTray(a) }),
+        el('button', { textContent: liked ? 'Liked' : 'Like', 'aria-label': 'Like ' + a.name, 'aria-pressed': liked, 'data-f': a.id + '|like', onclick: () => attempt(() => like(a)) }),
+        el('button', { textContent: 'Not for me', 'aria-label': `Not for me: ${a.name}`, 'data-f': a.id + '|hide', onclick: () => attempt(() => hide(a)) }))));
+    if (open) nodes.push(tray(a, state.tray.tracks));
+  }
+  watcher.disconnect();
+  redraw($('finds'), nodes, $('status'));
+  for (const c of document.querySelectorAll('.card')) watcher.observe(c);
+  drawStatus(); drawBlank(); drawPlayer(); drawMixButtons();
+}
+function songRow(t, extra, onplay, scope) {
+  const b = playButton(t.title, () => state.now?.track.id === t.id, onplay);
+  b.disabled = !t.preview; b.dataset.f = scope + t.id + '|play';
+  if (!t.preview) b.title = 'No preview for this song';
+  return el('li', { className: 'song' }, b, ...extra);
+}
+function tray(a, tracks) {
+  return el('section', { className: 'tray', 'aria-label': 'Songs by ' + a.name },
+    el('div', { className: 'row between' }, el('h3', { textContent: a.name, style: 'font-size:21px' }),
+      el('button', { textContent: `More like ${a.name}`, style: 'margin-left:auto', onclick() { find(a); $('status').focus(); } }),
+      el('button', { className: 'icon bare', 'aria-label': 'Close songs', onclick: async () => { await toggleTray(a); $('finds').querySelector(`[data-f="${a.id}|songs"]`)?.focus(); } }, icon('x'))),
+    tracks.length ? el('ul', {}, ...tracks.map(t => {
+      const inMix = state.mix.some(m => m.id === t.id);
+      return songRow(t, [el('div', { className: 'cut', textContent: t.title, title: t.title }),
+        el('button', { className: 'icon bare', 'aria-disabled': inMix, 'aria-label': inMix ? t.title + ' is in your mix' : `Add ${t.title} to your mix`, 'data-f': `tray${t.id}|add`, onclick() { if (!inMix) { addSongs([t]); drawFinds(); } } }, icon(inMix ? 'done' : 'add'))],
+        () => play(t, a, tracks), 'tray');
+    })) : 'No songs found for this artist.');
+}
+const toggleTray = a => attempt(async () => {
+  if (state.tray?.id === a.id) state.tray = null;
+  else {
+    const tracks = await tracksOf(a);
+    if (!state.finds.includes(a)) return;
+    state.tray = { id: a.id, tracks };
+  }
+  drawFinds();
+  const box = document.querySelector('.tray');
+  if (box) box.scrollIntoView({ block: box.offsetHeight > $('main').clientHeight * .6 ? 'start' : 'nearest', behavior: 'smooth' });
+});
+async function like(a) {
+  const mine = myArtist(a.name);
+  if (mine) {
+    setLib(await api('remove', { key: mine.key }));
+    toast(`Took ${a.name} out of your artists`);
+  } else {
+    setLib(await api('add', { names: a.name, exact: true }));
+    toast(`Added ${a.name} to your artists`, null, 3000);
+  }
+  drawFinds();
+}
+async function hide(a) {
+  const search = searchId;
+  let at = state.finds.findIndex(f => f.id === a.id);
+  const mine = myArtist(a.name);
+  const wasPending = !!a.id && pending === a.id;
+  if (wasPending) { playId++; pending = null; }
+  setLib(await api('hide', { name: a.name }));
+  if (mine) setLib(await api('remove', { key: mine.key }));
+  const undoHide = async () => {
+    await api('unhide', { name: a.name });
+    setLib(mine ? await api('add', { names: mine.name, exact: true, weight: mine.weight }) : await api('library'));
+    if (at >= 0 && !state.finds.some(f => f.id === a.id)) { state.finds.splice(at, 0, a); if (state.search) state.search.cleared = false; }
+    drawFinds();
+  };
+  toast(`Hid ${a.name}`, async () => { if (search !== searchId) at = -1; await undoHide(); });
+  if (state.now && (state.now.artist?.id === a.id && a.id || state.now.track.artist === a.name)) state.through && state.finds.length > 1 ? step(1) : stop();
+  if (at < 0) return drawPlayer();
+  if (wasPending) {
+    const after = state.through && state.finds[at + 1];
+    after ? playArtist(after, true) : stop();
+  }
+  const card = document.querySelector(`[data-artist="${a.id}"]`);
+  card?.classList.add('gone');
+  await new Promise(r => setTimeout(r, 160));
+  state.finds = state.finds.filter(f => f.id !== a.id);
+  if (state.tray?.id === a.id) state.tray = null;
+  if (!state.finds.length && state.search) state.search.cleared = true;
+  drawFinds();
+}
+
+// ---------- player ----------
+const audio = new Audio();
+let playId = 0, failures = 0, pending = null; // pending: artist whose songs are loading
+function play(track, artist, queue) {
+  if (state.now?.track.id === track.id) return toggle();
+  state.through = false;
+  start(track, artist, queue);
+}
+let level = 1; // evens out loud and quiet songs
+let loading = false, wanted = true; // wanted: whether to play once loaded, so pausing early works
+async function start(track, artist, queue) {
+  const id = ++playId;
+  state.now = { track, artist, queue };
+  audio.pause(); audio.removeAttribute('src'); audio.load(); $('bar').value = 0;
+  loading = wanted = true;
+  drawPlayer();
+  const { gain } = await Promise.race([api('level', { id: track.id }), new Promise((_, fail) => setTimeout(fail, 1500))]).catch(() => ({ gain: null }));
+  if (id !== playId) return;
+  loading = false;
+  level = gain === null ? 1 : 10 ** (Math.max(-6, Math.min(6, -9 - gain)) / 20);
+  setVolume();
+  audio.src = '/preview/' + track.id;
+  if (!wanted) return drawPlayer();
+  audio.play().then(() => {
+    if (id !== playId) return;
+    failures = 0;
+    if (artist && !artist.played) { artist.played = true; noteSeen([artist.name], true); }
+  }, e => {
+    if (id !== playId || e.name === 'AbortError') return;
+    if (state.through && ++failures < 5) return step(1);
+    toast(`Couldn't play ${track.title}`); stop();
+  });
+  drawPlayer();
+}
+async function playArtist(a, through = false) {
+  if (!through && state.now?.artist?.id === a.id) return toggle();
+  state.through = through;
+  const id = ++playId;
+  pending = a.id;
+  audio.pause();
+  let tracks;
+  try { tracks = await tracksOf(a); } catch (e) { if (id === playId) { stop(); toast(e.message); } return; }
+  if (id !== playId) return;
+  pending = null;
+  const first = tracks.find(t => t.preview);
+  if (first) return start(first, a, tracks);
+  if (through) { state.now = { track: { id: 0, title: '', artist: a.name }, artist: a, queue: [] }; if (++failures < 5) return step(1); }
+  stop(); toast(`No previews for ${a.name}`);
+}
+function neighbour(by) {
+  const now = state.now;
+  if (!now) return null;
+  const from = state.through ? state.finds : (now.queue || []).filter(t => t.preview);
+  const at = from.findIndex(x => x.id === (state.through ? now.artist.id : now.track.id));
+  return at < 0 ? null : from[at + by] || null;
+}
+function step(by) {
+  const to = neighbour(by);
+  if (!to) return stop();
+  if (!state.through) return start(to, state.now.artist, state.now.queue);
+  playArtist(to, true);
+  document.querySelector(`[data-artist="${to.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function toggle() {
+  if (loading) { wanted = !wanted; return drawPlayer(); }
+  if (state.now) audio.paused ? audio.play().catch(() => {}) : audio.pause();
+}
+function stop() { playId++; loading = false; audio.pause(); state.now = null; state.through = false; failures = 0; $('bar').value = 0; drawPlayer(); }
+audio.onplay = audio.onpause = () => { state.playing = !audio.paused; drawPlayer(); };
+audio.ontimeupdate = () => { $('bar').value = audio.currentTime; };
+audio.onloadedmetadata = () => { if (isFinite(audio.duration)) $('bar').max = audio.duration; };
+audio.onended = () => { if (state.through) step(1); };
+function drawPlayer() {
+  const now = state.now, playing = !!now && (loading ? wanted : !audio.paused);
+  document.querySelectorAll('button[data-name]').forEach(b => {
+    const on = b.match(); const active = on && playing;
+    b.classList.toggle('on', on);
+    b.replaceChildren(icon(active ? 'pause' : 'play'));
+    b.setAttribute('aria-label', (active ? 'Pause ' : 'Play ') + b.dataset.name);
+  });
+  document.querySelectorAll('.card').forEach(c => {
+    const on = !!now?.artist && +c.dataset.artist === now.artist.id;
+    c.classList.toggle('on', on); c.querySelector('.tag').hidden = !(on && playing);
+  });
+  $('nowTitle').textContent = now ? now.track.title : 'Press play on any artist';
+  $('nowArtist').textContent = now ? now.track.artist : '';
+  $('cover').hidden = !now?.track.cover; if (now?.track.cover) $('cover').src = now.track.cover;
+  $('toggle').replaceChildren(icon(playing ? 'pause' : 'play'));
+  $('toggle').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('toggle').classList.toggle('on', !!now);
+  $('toggle').disabled = $('nowHide').disabled = $('nowLike').disabled = !now;
+  $('prev').disabled = !neighbour(-1); $('next').disabled = !neighbour(1);
+  const inMix = now && state.mix.some(t => t.id === now.track.id), mine = now && myArtist(nowArtist().name);
+  $('nowAdd').disabled = !now || inMix; $('nowAdd').textContent = inMix ? 'In your mix' : 'Add to mix';
+  $('nowLike').textContent = mine ? 'Liked' : 'Like'; $('nowLike').setAttribute('aria-pressed', !!mine);
+  $('through').replaceChildren(icon(state.through ? 'pause' : 'play'), state.through ? 'Stop' : 'Play one from each');
+  $('nowAdd').hidden = $('nowLike').hidden = $('nowHide').hidden = !now;
+}
+$('toggle').onclick = toggle; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+$('through').onclick = () => { if (state.through) return stop(); failures = 0; if (state.finds[0]) playArtist(state.finds[0], true); };
+function nowArtist() {
+  const name = state.now.track.artist;
+  return state.now.artist || state.finds.find(a => a.name.toLowerCase() === name.toLowerCase()) || { name };
+}
+$('nowAdd').onclick = () => { addSongs([state.now.track]); drawFinds(); };
+$('nowLike').onclick = () => attempt(() => like(nowArtist()));
+$('nowHide').onclick = () => attempt(() => hide(nowArtist()));
+function setVolume() {
+  const v = +$('volume').value;
+  audio.volume = Math.min(1, (v / 100) ** 2 * level); // squared, so the low end is properly quiet
+  $('volumeText').textContent = v + '%';
+}
+$('volume').oninput = setVolume;
+$('volume').onchange = () => api('settings', { volume: +$('volume').value }).catch(() => {});
+
+// ---------- mix ----------
+function freshName() {
+  const day = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const s = state.search, what = s?.crate ? 'Crate' : s?.byGenre ? s.label : s?.seeds?.length ? s.seeds[0] + '-ish' : 'New';
+  return unique(`${what[0].toUpperCase()}${what.slice(1)} mix, ${day}`);
+}
+function unique(name) {
+  const taken = new Set(state.lib.playlists.map(p => p.name));
+  let out = name;
+  for (let n = 2; taken.has(out); n++) out = `${name} (${n})`;
+  return out;
+}
+let draftTimer, saveFailed = false;
+let loaded = false; // until the last draft is in, never write over it
+function saveDraft(now = false) {
+  if (!loaded) return;
+  clearTimeout(draftTimer);
+  const send = () => fetch('/api/draft', { method: 'POST', keepalive: now, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('name').value, tracks: state.mix, saved_as: state.savedAs }) })
+    .then(async res => { if (!res.ok && !saveFailed) { saveFailed = true; toast((await res.json()).error); } else if (res.ok) saveFailed = false; }).catch(() => {});
+  now ? send() : draftTimer = setTimeout(send, 100);
+}
+function showSteps(on) { $('copied').hidden = !on; $('extras').hidden = on; }
+function setMix(tracks) { state.mix = tracks; showSteps(false); drawMix(); saveDraft(); match(); }
+function addSongs(tracks) {
+  const have = new Set(state.mix.map(t => t.id)), fresh = tracks.filter(t => !have.has(t.id));
+  if (fresh.length) setMix([...state.mix, ...fresh.map(t => ({ ...t }))]);
+  return fresh.length;
+}
+async function match() {
+  if (state.matching) return;
+  state.matching = true; state.matchFailed = false;
+  try {
+    let todo;
+    while ((todo = state.mix.filter(t => t.spotify === undefined)).length) {
+      drawMix();
+      const { ids } = await api('match', { tracks: todo });
+      todo.forEach(t => { t.spotify = ids[t.id] ?? null; });
+      saveDraft();
+    }
+  } catch { state.matchFailed = true; }
+  state.matching = false;
+  drawMix();
+}
+const swappedOut = new Map(); // song id -> artist
+let swaps = Promise.resolve();
+const swapSong = t => swaps = swaps.catch(() => {}).then(() => swapNow(t)); // one at a time, so two can't pick the same song
+async function swapNow(t) {
+  if (!state.mix.includes(t)) return;
+  const ask = () => api('swap', { track: t, skip: [...state.mix.map(m => m.id), ...swappedOut.keys()], titles: state.mix.filter(m => m.artist === t.artist).map(m => m.title) });
+  const tried = [...swappedOut].filter(([, artist]) => artist === t.artist);
+  const { track } = await ask().catch(e => {
+    if (!tried.length) throw e;
+    tried.forEach(([id]) => swappedOut.delete(id)); // been through them all, so go round again
+    return ask();
+  });
+  const at = state.mix.indexOf(t), focused = document.activeElement === document.body || $('songs').contains(document.activeElement);
+  if (at < 0) return;
+  swappedOut.set(t.id, t.artist);
+  setMix(state.mix.with(at, track)); drawFinds();
+  if (focused) $('songs').querySelector(`[data-f="mix${track.id}|swap"]`)?.focus({ preventScroll: true });
+  toast(`Swapped ${t.title} for ${track.title}`, () => {
+    const now = state.mix.findIndex(m => m.id === track.id);
+    if (now >= 0) { setMix(state.mix.with(now, t)); drawFinds(); }
+  });
+}
+function drawMix() {
+  const mix = state.mix, lost = mix.filter(t => t.spotify === null).length;
+  const mins = Math.round(mix.reduce((s, t) => s + t.duration, 0) / 60);
+  $('mixInfo').textContent = mix.length ? `Your mix: ${mix.length} song${mix.length === 1 ? '' : 's'}, ${mins} min` : 'Your mix';
+  $('openMix').textContent = `Mix (${mix.length})`;
+  $('guide').hidden = mix.length > 0;
+  redraw($('songs'), mix.map(t => {
+    const by = el('div', { className: 'soft small row', style: 'gap:6px' }, el('span', { className: 'cut' }, t.artist), '·',
+      el('button', { className: 'link small', style: 'padding:0', textContent: 'Swap', title: `Try another song by ${t.artist}`, 'aria-label': `Swap ${t.title} for another song by ${t.artist}`,
+        'data-f': `mix${t.id}|swap`, onclick: e => attempt(() => swapSong(t), e.currentTarget) }));
+    const kids = [el('div', {}, el('div', { className: 'cut', textContent: t.title, title: t.title }), by,
+      ...(t.spotify === null ? [el('button', { className: 'link small', textContent: 'Search in Spotify', 'aria-label': `Search for ${t.title} in Spotify`, 'data-f': `mix${t.id}|find`, onclick: () => attempt(() => api('open_spotify', { search: `${t.artist} ${t.title}` })) })] : [])),
+      el('button', { className: 'icon bare', 'aria-label': 'Remove ' + t.title, 'data-f': `mix${t.id}|rm`, onclick() {
+        const at = state.mix.indexOf(t);
+        setMix(state.mix.filter(m => m !== t)); drawFinds();
+        toast(`Removed ${t.title}`, () => {
+          if (!state.mix.some(m => m.id === t.id)) setMix(state.mix.toSpliced(at, 0, t));
+          drawFinds(); $('songs').querySelector(`[data-f="mix${t.id}|rm"]`)?.focus();
+        });
+      } }, icon('x'))];
+    const row = songRow(t, kids, () => play(t, null, state.mix), 'mix');
+    row.onkeydown = e => { if (e.key === 'Delete') row.querySelector('[data-f$="|rm"]').click(); };
+    return row;
+  }), $('mixInfo'));
+  $('matchNote').replaceChildren(...(state.matchFailed ? [el('span', { textContent: "Couldn't check Spotify right now. Your mix is safe." }), el('div', {}, el('button', { textContent: 'Try again', onclick: match }))]
+    : state.matching && mix.length ? [el('span', { className: 'row' }, el('span', { className: 'spin' }), 'Finding these songs on Spotify…')]
+    : lost ? [el('span', { textContent: `${lost} song${lost === 1 ? '' : 's'} won't be copied, because we couldn't find ${lost === 1 ? 'its' : 'their'} Spotify link${lost === 1 ? '' : 's'}.` })] : []));
+  drawMixButtons(); drawPlayer();
+}
+const mixTotal = () => Math.min(100, Math.max(5, +$('size').value || 25));
+function drawMixButtons() {
+  const ready = state.mix.filter(t => t.spotify).length;
+  $('copy').disabled = !ready || state.matching;
+  $('copy').textContent = ready ? `Copy ${ready} song${ready === 1 ? '' : 's'} for Spotify` : 'Copy for Spotify';
+  $('save').disabled = $('fresh').disabled = !state.mix.length;
+  $('fill').disabled = !state.finds.length || filling;
+  const full = state.mix.length >= mixTotal();
+  if (!filling) $('fill').textContent = full ? 'Mix is full' : 'Fill my mix';
+  if (full) $('fill').disabled = true;
+  $('fill').title = full ? 'Raise the total in Fill options, or press New' : state.finds.length ? 'Adds songs from the artists you found' : 'Find some artists first';
+}
+let filling = false;
+$('fill').onclick = () => attempt(async () => {
+  const total = mixTotal(), per = Math.min(5, Math.max(1, +$('per').value || 2)), room = total - state.mix.length;
+  if (room <= 0) return toast(`Your mix already has ${state.mix.length} songs. Raise the total in Fill options, or start a new mix.`);
+  filling = true; $('fill').textContent = 'Choosing songs…'; drawMixButtons();
+  try {
+    const { tracks } = await api('build', { artists: state.finds.map(a => a.id), count: room, per_artist: per });
+    const before = new Set(state.mix.map(t => t.id)), added = addSongs(tracks), filled = new Set(tracks.map(t => t.id).filter(id => !before.has(id)));
+    drawFinds();
+    toast(added ? `Added ${added} songs` : 'No more songs to add from these artists', added ? () => { setMix(state.mix.filter(t => !filled.has(t.id))); drawFinds(); } : null);
+  } finally { filling = false; }
+});
+$('size').onchange = $('per').onchange = () => { drawMixButtons(); return api('settings', { size: +$('size').value || 25, per: +$('per').value || 2 }).catch(() => {}); };
+$('copy').onclick = () => attempt(async () => {
+  const text = state.mix.filter(t => t.spotify).map(t => 'spotify:track:' + t.spotify).join('\n');
+  try { await navigator.clipboard.writeText(text); } catch { throw new Error("Couldn't copy the songs. Click Copy again."); }
+  showSteps(true);
+});
+$('stepsDone').onclick = () => { showSteps(false); $('copy').focus(); };
+$('openSpotify').onclick = () => attempt(() => api('open_spotify'));
+$('name').oninput = () => { state.autoName = false; showSteps(false); saveDraft(); };
+async function saveMix() {
+  if (!state.mix.length) return;
+  let name = $('name').value.trim() || freshName();
+  if (name !== state.savedAs && state.lib.playlists.some(p => p.name === name)) {
+    $('clashText').textContent = `You already have a mix called “${name}”.`;
+    $('clash').returnValue = ''; $('clash').showModal();
+    await new Promise(r => $('clash').addEventListener('close', r, { once: true }));
+    if (!$('clash').returnValue) return;
+    if ($('clash').returnValue === 'both') name = unique(name);
+  }
+  $('name').value = name;
+  setLib(await api('save_playlist', { name, tracks: state.mix }));
+  state.savedAs = name; state.autoName = false; saveDraft();
+  toast(`Saved ${name}`);
+}
+$('save').onclick = () => attempt(saveMix);
+const sameSongs = (a, b) => a.map(t => t.id).join() === b.map(t => t.id).join();
+async function swapMix(tracks, name, savedAs, message) {
+  const old = { mix: state.mix, name: $('name').value, savedAs: state.savedAs, autoName: state.autoName };
+  if (state.mix.length && !state.lib.playlists.some(p => sameSongs(p.tracks, state.mix))) {
+    const kept = unique($('name').value.trim() || freshName());
+    setLib(await api('save_playlist', { name: kept, tracks: state.mix }));
+    old.name = old.savedAs = kept; old.autoName = false;
+    message += `. Your last mix is in Saved mixes.`;
+    if (!savedAs) name = unique(name);
+  }
+  swappedOut.clear();
+  $('name').value = name; state.savedAs = savedAs; state.autoName = !savedAs;
+  setMix(tracks); drawFinds();
+  toast(message, old.mix.length ? () => { $('name').value = old.name; state.savedAs = old.savedAs; state.autoName = old.autoName; setMix(old.mix); drawFinds(); } : null);
+}
+const openSaved = p => attempt(() => swapMix(structuredClone(p.tracks), p.name, p.name, `Opened ${p.name}`));
+const newMix = () => attempt(async () => { if (state.mix.length) await swapMix([], freshName(), null, 'Started a new mix'); });
+$('fresh').onclick = newMix;
+
+// ---------- keyboard ----------
+document.onkeydown = e => {
+  const typing = e.target.matches('input:not([type=range]), textarea'), control = typing || e.target.closest('button, input, summary, dialog');
+  if ($('clash').open) return;
+  if (e.key === 'Escape') { if (!closePanels() && state.now) stop(); return; }
+  if (e.ctrlKey && !e.altKey && !e.shiftKey) {
+    const key = e.key.toLowerCase();
+    if (key === 'f') { e.preventDefault(); closePanels(); setMode('genre'); $('genre').focus(); $('genre').select(); }
+    if (key === 's') { e.preventDefault(); attempt(saveMix); }
+    if (key === 'n') { e.preventDefault(); newMix(); }
+    if (key === 'z' && !typing && undoWork) { e.preventDefault(); undo(); }
+    return;
+  }
+  if (control || e.altKey) return;
+  if (e.key === ' ' && state.now) { e.preventDefault(); toggle(); }
+  if (e.key === 'ArrowRight' && neighbour(1)) step(1);
+  if (e.key === 'ArrowLeft' && neighbour(-1)) step(-1);
+};
+addEventListener('pagehide', () => saveDraft(true));
+
+$('prev').append(icon('prev')); $('next').append(icon('next')); $('closeMix').append(icon('x')); $('closeDrawer').append(icon('x'));
+(async function begin() {
+  try {
+    const lib = await api('library'), s = lib.settings || {};
+    for (const k of ['volume', 'depth', 'size', 'per']) if (s[k] !== undefined) $(k).value = s[k];
+    setLib(lib);
+    state.mix = lib.draft?.tracks || [];
+    $('name').value = state.mix.length && lib.draft.name || freshName();
+    state.autoName = !state.mix.length;
+    state.savedAs = lib.draft?.saved_as || null;
+    loaded = true;
+    $('bring').open = !lib.artists.length;
+    if (lib.notice) toast(lib.notice);
+    state.problem = null;
+  } catch (e) { state.problem = { text: e.message, again: begin }; }
+  setVolume(); depthText(); setMode('genre'); drawFinds(); drawMix(); match();
+})();
+</script>
+</body>
+</html>

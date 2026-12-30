@@ -1,0 +1,11 @@
+# Only the code and README are tracked; the app, your library and backups stay local
+/*
+!/.gitignore
+!/README.md
+!/source/
+__pycache__/
+build/
+dist/
+*.spec
+library.*
+*.exe
