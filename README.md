@@ -8,6 +8,10 @@ A small Windows app for finding new artists and building Spotify playlists. No S
 - Fill a mix, swap songs, then copy it and paste it into a Spotify playlist with Ctrl+V
 - Get a new crate of 24 artists every week
 
+![Crate showing 24 new nu metal artists next to a finished 25-song mix](source/screenshot.png)
+
+Artist photos are blurred in this picture. The app shows them normally.
+
 ## Install
 
 1. Download [Crate.exe](https://github.com/Stepl0l/crate/releases/latest/download/Crate.exe).
