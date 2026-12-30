@@ -8,7 +8,7 @@ A small Windows app for finding new artists and building Spotify playlists. No S
 
 ## Build
 
-Needs Windows and Python 3. Run `source\build.bat`; it makes `Crate.exe`.
+Needs Windows and Python 3. First run `python -m pip install pywebview pyinstaller`, then run `source\build.bat`; it makes `Crate.exe`.
 
 Your artists and mixes are saved in `library.json` next to the app. That file is not part of this repo.
 
