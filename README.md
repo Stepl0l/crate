@@ -1,3 +1,5 @@
+<img src="source/icon.png" width="128" alt="Crate icon: a wooden crate of records">
+
 # Crate
 
 A small Windows app for finding new artists and building Spotify playlists. No Spotify Premium needed.
